@@ -59,20 +59,27 @@ export async function start(config: ReportingConfig, allowed: () => boolean): Pr
     } as NonNullable<Sentry.CapacitorOptions['transportOptions']>;
   }
   await new Promise<void>((resolve, reject) => {
+    const fail = (error: unknown) => { void stop().catch(() => {}); reject(error); };
+    const startClient = (browserOptions: Parameters<typeof browserInit>[0]) => {
+      try {
+        if (allowed()) {
+          browserInit(browserOptions);
+          finishStartupCapture(error => Sentry.captureException(error, { mechanism: { handled: false, type: 'wilderguard.startup' } }));
+        } else if (isAllowed === allowed) void stop().catch(() => {});
+        resolve();
+      } catch (error) { fail(error); }
+    };
+    // The SDK offers its JS client before native startup settles, and that client falls back to fetch if native fails.
+    // Hold it until native is confirmed, so Android reports never bypass the native privacy and cache guarantees.
+    let heldOptions: Parameters<typeof browserInit>[0];
+    if (isNative) options.onReady = ({ didCallNativeInit }) => {
+      if (didCallNativeInit && heldOptions) startClient(heldOptions);
+      else fail(new Error('Native error reporting unavailable'));
+    };
     try {
       Sentry.init(options, browserOptions => {
-        // Native init is asynchronous. Reject its browser-only fallback rather than losing native privacy/cache guarantees.
-        try {
-          if (isNative && !browserOptions.transport) throw new Error('Native error reporting unavailable');
-          if (allowed()) {
-            browserInit(browserOptions);
-            finishStartupCapture(error => Sentry.captureException(error, { mechanism: { handled: false, type: 'wilderguard.startup' } }));
-          } else if (isAllowed === allowed) void stop().catch(() => {});
-          resolve();
-        } catch (error) {
-          void stop().catch(() => {});
-          reject(error);
-        }
+        if (isNative) heldOptions = browserOptions;
+        else startClient(browserOptions);
       });
     } catch (error) { reject(error); }
   });
