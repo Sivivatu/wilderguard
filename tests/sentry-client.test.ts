@@ -14,7 +14,11 @@ const config = { dsn: 'https://abc@o123.ingest.de.sentry.io/456', environment: '
 beforeEach(() => {
   vi.clearAllMocks(); mocks.platform.mockReturnValue('web');
   vi.stubGlobal('localStorage', { getItem: vi.fn(() => config.dsn), setItem: vi.fn() });
-  mocks.init.mockImplementation((options: CapacitorOptions, original: (o: CapacitorOptions) => void) => original({ ...options, transport: options.transport || (options.enableNative ? vi.fn() : undefined) }));
+  mocks.init.mockImplementation((options: CapacitorOptions, original: (o: CapacitorOptions) => void) => {
+    // Matches 4.6: the JS client callback runs before native startup settles, always with a transport.
+    original({ ...options, transport: options.transport || (options.enableNative ? vi.fn() : undefined) });
+    void Promise.resolve().then(() => options.onReady?.({ didCallNativeInit: options.enableNative === true }));
+  });
 });
 describe('official SDK boundary', () => {
   it('enables only unhandled error handlers, bounded offline storage and no optional products', async () => {
@@ -84,12 +88,43 @@ it('reuses one browser offline transport across off/on cycles', async () => {
   expect(mocks.offline).toHaveBeenCalledTimes(1);
 });
 
-it('rejects Android browser-only fallback and contains asynchronous browser initialization errors', async () => {
+it('never starts the Android JS client when native startup fails', async () => {
+  // 4.6 keeps a transport that silently falls back to fetch, bypassing the native privacy filter.
   mocks.platform.mockReturnValue('android');
-  mocks.init.mockImplementation((options, original) => original({ ...options, transport: undefined }));
+  mocks.init.mockImplementation((options, original) => {
+    original({ ...options, transport: vi.fn() });
+    void Promise.resolve().then(() => options.onReady?.({ didCallNativeInit: false }));
+  });
   await expect(start(config, () => true)).rejects.toThrow('Native error reporting unavailable');
   expect(mocks.browserInit).not.toHaveBeenCalled();
-  mocks.platform.mockReturnValue('web');
+  expect(mocks.clear).toHaveBeenCalled();
+});
+
+it('waits for Android native startup before starting the JS client', async () => {
+  mocks.platform.mockReturnValue('android');
+  let ready: CapacitorOptions['onReady'];
+  mocks.init.mockImplementation((options, original) => { original({ ...options, transport: vi.fn() }); ready = options.onReady; });
+  const starting = start(config, () => true);
+  await vi.waitFor(() => expect(ready).toBeDefined());
+  expect(mocks.browserInit).not.toHaveBeenCalled();
+  ready!({ didCallNativeInit: true });
+  await starting;
+  expect(mocks.browserInit).toHaveBeenCalledTimes(1);
+});
+
+it('does not start the Android JS client when permission is revoked during native startup', async () => {
+  mocks.platform.mockReturnValue('android');
+  let allowed = true;
+  mocks.init.mockImplementation((options, original) => {
+    original({ ...options, transport: vi.fn() });
+    void Promise.resolve().then(() => { allowed = false; options.onReady?.({ didCallNativeInit: true }); });
+  });
+  await start(config, () => allowed);
+  expect(mocks.browserInit).not.toHaveBeenCalled();
+  expect(mocks.clear).toHaveBeenCalled();
+});
+
+it('contains browser initialization errors', async () => {
   mocks.browserInit.mockImplementationOnce(() => { throw new Error('browser SDK failed'); });
   await expect(start(config, () => true)).rejects.toThrow('browser SDK failed');
 });
