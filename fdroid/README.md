@@ -14,7 +14,7 @@ The public page and repository contain install material: the landing page, signe
 
 ## Release requirements
 
-- Build an unsigned beta with Java 17, `ANDROID_HOME` pointing to the local Android SDK, and the required Android build tools installed:
+- Build an unsigned beta with Java 21, `ANDROID_HOME` pointing to the local Android SDK, and the required Android build tools installed:
 
   ```sh
   npm run android:beta
@@ -130,7 +130,7 @@ Beta 4 source manifest: `artifacts/beta-frost-nova-source-manifest.json`, SHA-25
 
 Beta 5 source manifest: `artifacts/beta-regions-soldiers-source-manifest.json`, SHA-256 `9622e3936e939cc1271718d3144e43c4f57c9bbc6373a2d412c083b180a47ae8` (84 inputs). APK SHA-256: `a3dfab70311d70eb8460ccb568f9c41ad417ea4d05984691ed52a135ffa50fef`. Distribution commit: `6c784036e7019a429d966ac8be05007ad0d8e5db`, with annotated tag `v0.1.0-beta.5`. Source build inputs match local commit `bcfa0b2`; the source/docs checkpoint is tagged locally as `v0.1.0-beta.5` and is not pushed.
 
-Beta 5's five-release state is preserved in `artifacts/fdroid-state-before-beta6`; beta 4 state is preserved in `artifacts/fdroid-state-before-beta5`. Tag-download verification material is in `artifacts/fdroid-beta5-tag-live-check`, and Pages verification material is in `artifacts/fdroid-beta5-live-check`. The verifier is preserved in `artifacts/verify-beta5-pages.py` and uses the pinned fdroidserver interpreter, Java 17 and `ANDROID_HOME`. Old run `41809491578` remains a stale retry: both cancellation endpoints returned HTTP 409, stating it had not actually queued. Inspect job and attempt state before retrying a stalled deployment; the Pages status alone did not expose the failure. All private records and signing state stay out of the public distribution repository.
+Beta 5's five-release state is preserved in `artifacts/fdroid-state-before-beta6`; beta 4 state is preserved in `artifacts/fdroid-state-before-beta5`. Tag-download verification material is in `artifacts/fdroid-beta5-tag-live-check`, and Pages verification material is in `artifacts/fdroid-beta5-live-check`. The verifier is preserved in `artifacts/verify-beta5-pages.py` and uses the pinned fdroidserver interpreter, Java 21 and `ANDROID_HOME`. Old run `41809491578` remains a stale retry: both cancellation endpoints returned HTTP 409, stating it had not actually queued. Inspect job and attempt state before retrying a stalled deployment; the Pages status alone did not expose the failure. All private records and signing state stay out of the public distribution repository.
 
 **Beta 6 check (5 November 2026):** Pages deployment `42021571759` succeeded from distribution commit `c33ead776256ed3a3fd2c56639c1bc29b6c3a76f`, tagged `v0.1.0-beta.6`. Independent HTTPS downloads matched all 23 public payload files, both signed indexes, all six APK hashes and v1/v2 signatures, permanent certificate pins, v1 suggested version 6 and v2 normal release channels. Earlier APK bytes are unchanged. The signed APK is 5,172,806 bytes, SHA-256 `774734eec76e23e477a5fe60b883d2744a1726c72f427c010a9ea30dfced21a2`.
 
