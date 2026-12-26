@@ -64,7 +64,7 @@ The production build bundles every asset for offline use. To install the game on
 
 ## Build and install on Android
 
-This project includes its Android app. Set `JAVA_HOME` to a JDK 17 installation and `ANDROID_HOME` to your local Android SDK before building. The Android Gradle Plugin and Gradle wrapper are included; the build may download Gradle if it is not already cached. No machine-specific SDK path is committed to the project.
+This project includes its Android app. Set `JAVA_HOME` to a JDK 21 installation and `ANDROID_HOME` to your local Android SDK before building. The Android Gradle Plugin and Gradle wrapper are included; the build may download Gradle if it is not already cached. No machine-specific SDK path is committed to the project.
 
 ```sh
 npm run android:apk
@@ -72,7 +72,7 @@ npm run android:apk
 
 The script rebuilds the web app, syncs Android assets, and writes a debug APK to `android/app/build/outputs/apk/debug/app-debug.apk`. Make a copy for transfer with `mkdir -p artifacts && cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/Wilderguard-debug.apk`. It will then be available at [artifacts/Wilderguard-debug.apk](artifacts/Wilderguard-debug.apk). Transfer it to the Tab S4 and install it. Android may ask you to allow installation from the app you use to open it.
 
-Capacitor 6 supports Android API 22 and newer with a modern system WebView. This project compiles and targets API 34 and sets API 22 as its minimum. The Tab S4 is intended to run it in landscape. A debug APK is for trying the game; it is not signed for a public store release.
+Capacitor 9 supports Android API 26 (Android 8.0) and newer with a modern system WebView. This project compiles and targets API 37 and sets API 26 as its minimum. The Tab S4 is intended to run it in landscape. A debug APK is for trying the game; it is not signed for a public store release.
 
 ## Development commands
 
@@ -87,8 +87,6 @@ npm run android:sync              # rebuild web assets and sync Android
 npm run android:apk               # build the debug APK
 npm audit                         # check dependency advisories
 ```
-
-A post-install compatibility patch keeps Capacitor CLI 6 working with the patched `tar` 7 dependency and safely checks its expected version and source before editing it.
 
 ## Project notes
 
