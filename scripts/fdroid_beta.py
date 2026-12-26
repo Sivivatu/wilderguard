@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sign a Wilderguard beta and build a public, fingerprint-pinned F-Droid feed.
 
-Run in fdroidserver==2.4.5 with eight APK_/FDROID_ signing inputs. The caller
+Run in fdroidserver==2.4.6 with eight APK_/FDROID_ signing inputs. The caller
 serializes releases and retains --state. Private inputs never enter --output.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ REPO_URL = 'https://sivivatu.github.io/wilderguard-beta/fdroid/repo'
 SITE_URL = 'https://sivivatu.github.io/wilderguard-beta'
 REPO_PATH = Path('fdroid/repo')
 ROOT = Path(__file__).resolve().parents[1]
-FDROID_VERSION = '2.4.5'
+FDROID_VERSION = '2.4.6'
 
 
 def normalize_fingerprint(value: str) -> str:

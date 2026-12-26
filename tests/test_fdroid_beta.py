@@ -33,6 +33,14 @@ def release(code: int, version: str, **changes) -> dict:
     return record
 
 
+class PublisherPinTests(unittest.TestCase):
+    def test_version_guard_matches_the_locked_publisher(self):
+        scripts = Path(__file__).resolve().parents[1] / 'scripts'
+        pin = f'fdroidserver=={load_publisher().FDROID_VERSION}'
+        self.assertEqual((scripts / 'requirements-release.in').read_text().strip(), pin)
+        self.assertIn(f'\n{pin} ', (scripts / 'requirements-release.txt').read_text())
+
+
 class FingerprintTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
