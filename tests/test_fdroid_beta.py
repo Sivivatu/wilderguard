@@ -195,6 +195,29 @@ if __name__ == '__main__':
     unittest.main()
 
 class ApkSignatureSchemeTests(unittest.TestCase):
+    def test_keeps_v1_signatures_when_the_minimum_android_version_rises(self):
+        # apksigner skips v1 by default, and reports it unverified, once an APK's minSdk is 24 or newer.
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        publisher = load_publisher()
+        commands = []
+
+        def fake_run(command, **_):
+            commands.append(command)
+            if command[1] == 'sign':
+                Path(command[command.index('--out') + 1]).write_bytes(b'signed')
+            return ('Verified using v1 scheme (JAR signing): true\n'
+                    'Verified using v2 scheme (APK Signature Scheme v2): true\n'
+                    'Signer #1 certificate SHA-256 digest: ' + 'a' * 64 + '\n')
+
+        with TemporaryDirectory() as tmp, patch.object(publisher, 'run', side_effect=fake_run), \
+                patch.dict('os.environ', {'APK_KEY_ALIAS': 'test'}):
+            publisher.sign_candidate(Path('beta.apk'), Path(tmp), Path('key'), Path('apksigner'),
+                                     Path(tmp), [], 10, '0.1.0-beta.10', 'b' * 64, 'a' * 64)
+        sign, verify = commands
+        self.assertEqual(sign[sign.index('--v1-signing-enabled') + 1], 'true')
+        self.assertLess(int(verify[verify.index('--min-sdk-version') + 1]), 24)
+
     def test_requires_legacy_and_modern_android_signature_schemes(self):
         from unittest.mock import patch
         publisher = load_publisher()

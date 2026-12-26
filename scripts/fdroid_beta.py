@@ -26,6 +26,7 @@ SITE_URL = 'https://sivivatu.github.io/wilderguard-beta'
 REPO_PATH = Path('fdroid/repo')
 ROOT = Path(__file__).resolve().parents[1]
 FDROID_VERSION = '2.4.6'
+V1_CHECK_SDK = '22'
 
 
 def normalize_fingerprint(value: str) -> str:
@@ -145,7 +146,9 @@ def apk_metadata(apk: Path, aapt: Path) -> tuple[int, str]:
 
 
 def verify_apk(apk: Path, apksigner: Path, expected: str) -> None:
-    output = run([str(apksigner), 'verify', '--verbose', '--print-certs', str(apk)])
+    # Without an explicit floor, apksigner skips the v1 check for APKs that need Android 7 or newer.
+    output = run([str(apksigner), 'verify', '--verbose', '--print-certs',
+                  '--min-sdk-version', V1_CHECK_SDK, str(apk)])
     for scheme in ['v1', 'v2']:
         if not re.search(r'^Verified using ' + scheme + r' scheme[^\n]*: true$', output, re.M):
             raise ValueError('Beta APK requires both v1 and v2 signature schemes')
@@ -219,9 +222,9 @@ def sign_candidate(apk: Path, private: Path, app_key: Path, apksigner: Path,
             raise ValueError('A published versionCode cannot be reused for different source')
         shutil.copy2(old_repo / existing['apkName'], signed)
     else:
-        run([str(apksigner), 'sign', '--ks', str(app_key), '--ks-key-alias', os.environ['APK_KEY_ALIAS'],
-             '--ks-pass', 'env:APK_KEYSTORE_PASSWORD', '--key-pass', 'env:APK_KEY_PASSWORD',
-             '--out', str(signed), str(apk)])
+        run([str(apksigner), 'sign', '--v1-signing-enabled', 'true', '--ks', str(app_key),
+             '--ks-key-alias', os.environ['APK_KEY_ALIAS'], '--ks-pass', 'env:APK_KEYSTORE_PASSWORD',
+             '--key-pass', 'env:APK_KEY_PASSWORD', '--out', str(signed), str(apk)])
     verify_apk(signed, apksigner, app_pin)
     record = {'versionCode': code, 'versionName': name, 'apkName': signed.name,
               'sha256': digest(signed), 'sourceSha256': source_digest,
