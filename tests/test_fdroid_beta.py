@@ -194,6 +194,40 @@ class PublicFileAllowlistTests(unittest.TestCase):
 if __name__ == '__main__':
     unittest.main()
 
+class IndexPathTests(unittest.TestCase):
+    def test_verifies_a_feed_given_by_relative_path(self):
+        # CI passes a relative checkout path, and fdroidserver needs the working directory changed.
+        import json
+        import os
+        from tempfile import TemporaryDirectory
+        from types import ModuleType, SimpleNamespace
+        from unittest.mock import patch
+        publisher = load_publisher()
+        record = release(9, '0.1.0-beta.9')
+
+        def read_index(jar, fingerprint, allow_deprecated=False):
+            return json.loads(Path(jar).read_text()), None, fingerprint
+
+        server = ModuleType('fdroidserver')
+        server.common = SimpleNamespace(config=None, fill_config_defaults=lambda config: None)
+        server.index = SimpleNamespace(get_index_from_jar=read_index)
+        start = Path.cwd()
+        with TemporaryDirectory() as tmp, patch.dict('sys.modules', {'fdroidserver': server}):
+            repo = Path(tmp) / 'distribution/fdroid/repo'
+            repo.mkdir(parents=True)
+            (repo / 'index-v2.json').write_text('{}')
+            (repo / 'entry.jar').write_text(json.dumps(
+                {'index': {'sha256': publisher.digest(repo / 'index-v2.json')}}))
+            (repo / 'index-v1.jar').write_text(json.dumps({'packages': {PACKAGE: [
+                {'versionCode': 9, 'apkName': record['apkName'], 'hash': record['sha256']}]}}))
+            os.chdir(tmp)
+            try:
+                publisher.verify_indexes(Path('distribution/fdroid'), 'a' * 64, [record])
+                self.assertEqual(Path.cwd(), Path(tmp).resolve())
+            finally:
+                os.chdir(start)
+
+
 class ApkSignatureSchemeTests(unittest.TestCase):
     def test_keeps_v1_signatures_when_the_minimum_android_version_rises(self):
         # apksigner skips v1 by default, and reports it unverified, once an APK's minSdk is 24 or newer.
