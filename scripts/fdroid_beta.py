@@ -192,6 +192,7 @@ def write_config(work: Path, repo_key: Path) -> None:
 
 def verify_indexes(work: Path, expected: str, records: list[dict]) -> None:
     from fdroidserver import common, index
+    work = work.resolve()  # A relative path would stop resolving after the chdir below.
     previous_cwd = Path.cwd()
     try:
         os.chdir(work)
