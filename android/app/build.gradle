@@ -7,7 +7,7 @@ android {
         applicationId "com.wilderguard.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
+        versionCode 11
         versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -24,7 +24,7 @@ android {
         beta {
             initWith release
             applicationIdSuffix ".beta"
-            versionNameSuffix "-beta.10"
+            versionNameSuffix "-beta.11"
             debuggable false
             matchingFallbacks = ['release']
             resValue "string", "app_name", "Wilderguard Beta"
