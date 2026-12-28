@@ -13,18 +13,11 @@ test('the Frostfall central Frost tower visibly fires at approaching mobs', asyn
     }));
     const tracked = window as unknown as { centralFrostShots: number };
     tracked.centralFrostShots = 0;
-    const origins = new WeakMap<CanvasRenderingContext2D, { x: number; y: number }>();
-    const moveTo = CanvasRenderingContext2D.prototype.moveTo;
-    const lineTo = CanvasRenderingContext2D.prototype.lineTo;
-    CanvasRenderingContext2D.prototype.moveTo = function (x, y) {
-      origins.set(this, { x, y });
-      return moveTo.call(this, x, y);
-    };
-    CanvasRenderingContext2D.prototype.lineTo = function (x, y) {
-      const origin = origins.get(this);
-      if (this.canvas.id === 'game-canvas' && this.strokeStyle === '#d4f9f4'
-          && origin?.x === 485 && origin.y === 138) tracked.centralFrostShots += 1;
-      return lineTo.call(this, x, y);
+    // This is the only tower, so every ice shard on the battlefield came from it.
+    const fillRect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (x, y, width, height) {
+      if (this.canvas.id === 'game-canvas' && this.fillStyle === '#3d84b4' && width === 17) tracked.centralFrostShots += 1;
+      return fillRect.call(this, x, y, width, height);
     };
     document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.add('battle-focus'));
   });

@@ -1,22 +1,26 @@
 import { App } from '@capacitor/app';
 import { gameplayTelemetry, telemetry, telemetrySettings } from './telemetry';
 import { Capacitor } from '@capacitor/core';
-import { createIcons, Shield, Gem, Heart, ChevronRight, ChevronDown, ArrowRight, Map, Swords, BookOpen, Settings, Volume2, VolumeX, Play, Pause, FastForward, Flag, LockKeyhole, Check, Sparkles, Snowflake, Flame, Plus, X, Leaf, Target, Crosshair, RotateCcw, CircleHelp, Maximize, Trophy, ArrowUp, Trash2, Mountain, TreePine, Castle, Sun, Crown } from 'lucide';
+import { createIcons, Shield, ChevronRight, ChevronDown, ArrowRight, Map, Swords, BookOpen, Settings, Volume2, VolumeX, Play, Pause, FastForward, Flag, LockKeyhole, Check, Sparkles, Plus, X, Leaf, Target, Crosshair, RotateCcw, CircleHelp, Maximize, Trophy, ArrowUp, Trash2, Mountain, TreePine, Castle, Sun, Crown } from 'lucide';
 import { advanceRegion, buildTower, createGame, MAX_TOWER_LEVEL, REGIONS, repairCost, repairTower, sellTower, SLOTS, startWave, tickGame, TOWER_TYPES, upgradeCost, upgradeTower, useSpell, type GameState, type Spell, type TowerType } from './game';
 import { setupFullscreen } from './fullscreen';
-import { GameRenderer, drawTower } from './render';
+import { animationStep } from './motion';
+import { GameRenderer } from './render';
 import { loadGame, saveGame, SPELL_NAMES } from './save';
 import { defenseGuide, towerSummary } from './defense-guide';
 import { deploySoldiers, trainSoldiers, soldierStats, trainingCost, SOLDIERS } from './soldiers';
 import { soldierGuide } from './soldier-guide';
 import './style.css';
+import { GAME_ICON_URLS, KINGDOM_MAP_URL, REGION_MARKERS } from './ui-art';
 import { reportingSettings, toggleReporting } from './reporting';
 
 const isInstalled = () => Capacitor.isNativePlatform() || window.matchMedia('(display-mode: standalone)').matches;
 if (isInstalled()) document.documentElement.classList.add('battle-focus');
 
-const icons = { Shield, Gem, Heart, ChevronRight, ChevronDown, ArrowRight, Map, Swords, BookOpen, Settings, Volume2, VolumeX, Play, Pause, FastForward, Flag, LockKeyhole, Check, Sparkles, Snowflake, Flame, Plus, X, Leaf, Target, Crosshair, RotateCcw, CircleHelp, Maximize, Trophy, ArrowUp, Trash2, Mountain, TreePine, Castle, Sun, Crown };
-const icon = (name: string, cls = '') => `<i data-lucide="${name}" class="${cls}" aria-hidden="true"></i>`;
+const icons = { Shield, ChevronRight, ChevronDown, ArrowRight, Map, Swords, BookOpen, Settings, Volume2, VolumeX, Play, Pause, FastForward, Flag, LockKeyhole, Check, Sparkles, Plus, X, Leaf, Target, Crosshair, RotateCcw, CircleHelp, Maximize, Trophy, ArrowUp, Trash2, Mountain, TreePine, Castle, Sun, Crown };
+const icon = (name: string, cls = '') => GAME_ICON_URLS[name]
+  ? `<img class="game-icon ${cls}" src="${GAME_ICON_URLS[name]}" alt="" aria-hidden="true">`
+  : `<i data-lucide="${name}" class="${cls}" aria-hidden="true"></i>`;
 const refreshIcons = () => createIcons({ icons, attrs: { 'stroke-width': 1.7 } });
 const restoredGame = loadGame();
 let state: GameState = restoredGame || createGame();
@@ -47,7 +51,7 @@ app.innerHTML = `
   <main class="game-layout">
     <aside class="campaign-sidebar">
       <div class="campaign-heading"><span class="eyebrow">YOUR ADVENTURE</span><h2>The kingdom<br>needs you.</h2><p>One little tower.<br>One brave stand at a time.</p></div>
-      <div class="kingdom-map" aria-hidden="true"><svg viewBox="0 0 240 145"><path class="island-shadow" d="M36 70 57 45 52 26 84 23 99 9 128 20 148 12 174 34 196 31 211 54 195 72 208 95 184 111 157 106 140 128 111 121 90 133 72 108 45 111 26 89Z"/><path class="island" d="M36 65 57 40 52 21 84 18 99 4 128 15 148 7 174 29 196 26 211 49 195 67 208 90 184 106 157 101 140 123 111 116 90 128 72 103 45 106 26 84Z"/><path class="map-route" d="M62 87Q87 74 101 91T143 76T169 52T141 33"/><path class="map-river" d="M113 19Q96 42 123 55T138 106"/><path class="mountains" d="m138 42 13-22 16 23-8-7-8 3-5-5Zm-62 4 10-18 13 20-8-6-6 4Z"/><circle cx="62" cy="87" r="10" class="map-halo"/><circle cx="62" cy="87" r="5" class="map-dot"/><circle cx="101" cy="91" r="3"/><circle cx="143" cy="76" r="3"/><circle cx="169" cy="52" r="3"/><circle cx="141" cy="33" r="3"/><path class="map-tree" d="m49 57 5-10 5 10Zm126 29 5-10 5 10Zm-97 19 5-10 5 10Z"/></svg><span>ELDERGLEN</span></div>
+      <div class="kingdom-map" aria-hidden="true"><div class="kingdom-island"><img src="${KINGDOM_MAP_URL}" alt=""><span class="kingdom-marker" id="kingdom-marker"></span></div><span>ELDERGLEN</span></div>
       <div class="campaign-progress"><div><span>Kingdom liberated</span><strong id="campaign-percent">0%</strong></div><div class="progress-track"><span id="campaign-progress"></span></div></div>
       <div class="region-list" id="region-list"></div>
       <div class="sidebar-bottom">${icon('flag')}<p>Every place is worth<br><strong>protecting.</strong></p></div>
@@ -82,8 +86,10 @@ refreshIcons();
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
 const renderer = new GameRenderer(canvas);
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-for (const preview of document.querySelectorAll<HTMLCanvasElement>('[data-tower-art]')) {
-  const ctx = preview.getContext('2d')!; drawTower(ctx, 60, 84, preview.dataset.towerArt as TowerType, 1, 1.06);
+function drawTowerCards() {
+  for (const preview of document.querySelectorAll<HTMLCanvasElement>('[data-tower-art]')) {
+    renderer.drawTowerPreview(preview, preview.dataset.towerArt as TowerType);
+  }
 }
 function toast(message: string) {
   get('toast').textContent = message; get('toast').classList.add('visible');
@@ -121,6 +127,8 @@ function updateUI() {
   const liberated = state.regionIndex * 5 + clearedWaves;
   get('campaign-percent').textContent = `${Math.round(liberated / 25 * 100)}%`;
   get('campaign-progress').style.width = `${liberated / 25 * 100}%`;
+  const marker = REGION_MARKERS[state.regionIndex];
+  get('kingdom-marker').style.left = `${marker.left}%`; get('kingdom-marker').style.top = `${marker.top}%`;
   get('region-list').innerHTML = REGIONS.map((region, i) => `<button class="region-card ${i === state.regionIndex ? 'current' : ''} ${i < state.regionIndex ? 'liberated' : ''}" data-region="${i}" ${i === state.regionIndex ? 'aria-current="location"' : ''}><span class="region-number">${i < state.regionIndex ? icon('check') : `0${i + 1}`}</span><span><strong>${region.name}</strong><small>${i < state.regionIndex ? 'Liberated' : i === state.regionIndex ? `${clearedWaves} of 5 waves cleared` : 'Uncharted territory'}</small></span>${icon(i <= state.regionIndex ? 'chevron-right' : 'lock-keyhole')}</button>`).join('');
   get('wave-dots').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="wave-dot ${i < state.wave && (state.phase !== 'wave' || i < state.wave - 1) ? 'complete' : i === state.wave - 1 && state.phase === 'wave' ? 'in-progress' : ''}" title="Wave ${i + 1}">${i < state.wave && (state.phase !== 'wave' || i < state.wave - 1) ? icon('check') : i + 1}</span>`).join('');
   get('map-status').textContent = renderer.artworkStatus === 'error' ? renderer.artworkError : state.phase === 'wave' ? (paused ? 'Adventure paused' : `${state.enemies.length} monsters on the march`) : state.phase === 'reward' ? 'A brave stand. A well-earned breath.' : state.phase === 'victory' ? 'This land is free again.' : state.phase === 'defeat' ? 'Every adventure has another beginning.' : `${REGIONS[state.regionIndex].biome}: build your defenses.`;
@@ -324,9 +332,12 @@ document.addEventListener('keydown', event => {
 });
 let lastTime = 0;
 let lastUiUpdate = 0;
+// Runs with the battle: it stops on pause and doubles at 2× speed.
+let animationTime = 0;
 function frame(timestamp: number) {
   const interval = timestamp - lastTime;
   const dt = Math.min(interval / 1000 || 0, .1); lastTime = timestamp;
+  animationTime += animationStep(dt, paused, state.phase, speed);
   const sample = gameplayTelemetry.shouldSample();
   const updateStart = sample ? performance.now() : 0;
   if (!paused && state.phase === 'wave') {
@@ -340,11 +351,11 @@ function frame(timestamp: number) {
     if (timestamp - lastUiUpdate > 500) { updateUI(); lastUiUpdate = timestamp; }
   }
   const renderStart = sample ? performance.now() : 0;
-  renderer.draw(state, selectedSlot, selectedType, timestamp / 1000);
+  renderer.draw(state, selectedSlot, selectedType, animationTime);
   gameplayTelemetry.frame(interval, sample ? renderStart - updateStart : undefined, sample ? performance.now() - renderStart : undefined);
   requestAnimationFrame(frame);
 }
-void renderer.ready.then(() => updateUI()).catch(() => {
+void renderer.ready.then(() => { drawTowerCards(); updateUI(); }).catch(() => {
   updateUI(); toast(renderer.artworkError);
 });
 updateUI(); persist(); requestAnimationFrame(frame);
