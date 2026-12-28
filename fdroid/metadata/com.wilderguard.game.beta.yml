@@ -25,9 +25,14 @@ Description: |
 
   Every tower pad has useful road coverage, including central Frostfall Pass.
 
+  New artwork gives battles a 3D look to match the orcs. Orcs and soldiers walk,
+  fight and fall, and towers aim, fire and recoil.
+
+  Requires Android 8.0 or newer.
+
   This is an early beta in a developer-operated custom F-Droid repository.
   There are no accounts, advertising, tracking, or in-app purchases.
   Saved progress stays on the device. The beta installs separately from the
   original debug preview and does not import that preview's saved progress.
-CurrentVersion: 0.1.0-beta.9
-CurrentVersionCode: 9
+CurrentVersion: 0.1.0-beta.10
+CurrentVersionCode: 10
