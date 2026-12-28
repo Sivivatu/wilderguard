@@ -1,0 +1,65 @@
+{
+  "generated_on": "2026-12-26",
+  "model": "Gemini image tool default (documented as gemini-nano-banana-3)",
+  "via": "Composio GEMINI_GENERATE_IMAGE, default 1K 1:1",
+  "total_cost_usd": 0.3478,
+  "conversion": "scripts/extract-iso-sprites.py: magenta key, edge despill, crop, box downsample to 1.5 pixels per battlefield unit, hard alpha",
+  "assets": [
+    {
+      "source": "output/imagegen/iso-scene-concept-v1.jpg",
+      "source_sha256": "51a3a0a2f0ab5939a4d69905e902fd05cdf331cb019778ca90c4b1ba93970b59",
+      "cost_usd": 0.041379,
+      "bundled": "Style target only, not bundled",
+      "prompt": "Tower defense game battlefield mockup, 2:1 isometric camera looking down about 35 degrees. Style halfway between detailed pixel art and chunky cartoon fantasy game: crisp visible square pixels, dark outlines, rich shading clusters, light from upper left, long soft ground shadows to lower right. Raised grassy plateau with visible earth cliff sides, a sunken winding dirt road with thick stone-lined banks. Beside the road: a round stone archer tower with green shingle roof and wooden balcony, a squat stone cannon tower with a big iron cannon, a frost tower topped by a glowing blue crystal. At the road end a small stone castle with green roofs and gold banner. Two stocky muscular olive green orcs with tusks, brown leather and iron axes walk the road, facing two blue-tunic knights with shields. Solid 3D volume everywhere, visible top and two side faces on every building. Child friendly. No text, no UI, no blood, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-towers-v1.jpg",
+      "source_sha256": "cc6e72521d5d3f18a7fd5d5597629aeb4d9f279d76a00b8fc7e7a02afbe1ceee",
+      "cost_usd": 0.0462255,
+      "bundled": "tower-archer, tower-cannon, tower-frost",
+      "prompt": "Game sprite sheet, 2 by 2 grid of four separate isolated objects with wide empty gaps, flat solid magenta #FF00FF background, no ground shadows. 2:1 isometric view from above, visible top and two side faces. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, dark outlines, rich textured shading, light from upper left, weathered stone, wood, leather and scuffed iron. Top left: round stone archer tower, green shingle roof, wooden balcony, bow emblem. Top right: squat stone cannon tower with a large iron cannon pointing up right. Bottom left: stone frost tower topped by a large glowing icy blue crystal. Bottom right: stocky knight soldier, steel helmet, blue tunic, round gold-rimmed shield, short sword, full body three-quarter view. All fully visible and centered in their cells. No text, no labels, no grid lines, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-castle-v1.jpg",
+      "source_sha256": "20b5e4573b50baf709e833912db50a82aa638514addc788e861b81823da3ca43",
+      "cost_usd": 0.040833,
+      "bundled": "castle",
+      "prompt": "Single isolated game sprite on flat solid magenta #FF00FF background, no ground shadow. A compact fantasy stone castle, tall narrow composition, 2:1 isometric view from above, visible top and two side faces. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, dark outlines, rich textured shading, light from upper left, weathered grey-beige stone, wood, scuffed iron. Main arched gate with iron portcullis faces the lower LEFT. Four round corner towers with green shingle cone roofs, a taller central keep with green roof and a gold banner. Mossy stone foundation. Fully visible, centered, filling 80 percent of the image. Child friendly. No text, no characters, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-props-green-v1.jpg",
+      "source_sha256": "a50c5df106c578022cb38ffc6f41e39f586782ebface4050bbe80adce9039f74",
+      "cost_usd": 0.046926,
+      "bundled": "pad, oak, boulder, crate, fence, stump, pine, teal-tree, lantern",
+      "prompt": "Game sprite sheet, 3 by 3 grid of nine separate isolated objects with wide empty gaps, flat solid magenta #FF00FF background, no ground shadows. 2:1 isometric view from above. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, dark outlines, rich textured shading, light from upper left. Row 1: round flat empty stone building platform with low rim; leafy oak tree; mossy grey boulder cluster. Row 2: wooden crate with barrel; short wooden fence section; tree stump with an axe and red mushrooms. Row 3: tall dark green pine tree; gnarled twisted forest tree with teal leaves; wooden lantern post. Every object fully visible and centered in its cell. No text, no labels, no grid lines, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-props-regions-v1.jpg",
+      "source_sha256": "72efc612406423c39409795bfe98e12d0e3cc9c63987919ab1ebe2eaf8f40e27",
+      "cost_usd": 0.0417735,
+      "bundled": "snow-pine, ice, snow-rock, sandstone, cactus, dry-bush, column, dead-tree, brazier",
+      "prompt": "Game sprite sheet, 3 by 3 grid of nine separate isolated objects with wide empty gaps, flat solid magenta #FF00FF background, no ground shadows. 2:1 isometric view from above. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, dark outlines, rich textured shading, light from upper left. Row 1: snow covered pine tree; cluster of pale blue ice crystals; snowy grey boulder cluster. Row 2: tall orange sandstone rock pillar; green desert cactus with a pink flower; dry golden bush with small sandstone rocks. Row 3: broken ancient grey stone column with moss; dark leafless twisted tree; old stone brazier with a small warm flame. Every object fully visible and centered in its cell. No text, no labels, no grid lines, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-kingdom-map-v1.jpg",
+      "source_sha256": "d1edb418f230fee8d1cf2befa484da8d94e1386476196a126371e449b6fdaadb",
+      "cost_usd": 0.043824,
+      "bundled": "kingdom-map",
+      "prompt": "Single isolated game map illustration on flat solid magenta #FF00FF background, no shadow. A small floating island kingdom diorama, 2:1 isometric view from above, with thick earth and rock cliff sides. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, dark outlines, rich shading, light from upper left. Five distinct regions joined by one winding dirt trail: green meadow with wheat at the left, dark pine woods, orange sandstone canyon, snowy mountain peaks at the back, and a grey ruined castle on a hill at the right. A small river with a waterfall off the front edge. Fully visible, centered, wide shape. No text, no labels, no characters, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-icons-v1.jpg",
+      "source_sha256": "68bdb4c8da28bcee85bb528573a78ab21636a542126432ee93005127e1718236",
+      "cost_usd": 0.0410475,
+      "bundled": "icon-gem, icon-meteor, icon-freeze, icon-heal",
+      "prompt": "Game icon sprite sheet, 2 by 2 grid of four separate isolated objects with wide empty gaps, flat solid magenta #FF00FF background, no shadows. Isometric three-quarter view with solid 3D volume. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, thick dark outlines, bright highlights, light from upper left. Top left: faceted blue-teal diamond gem. Top right: flaming meteor rock with orange fire trail. Bottom left: chunky icy blue snowflake crystal. Bottom right: glossy red heart with a gold rim. Every object fully visible and centered in its cell. Bold simple silhouettes readable at tiny size. No text, no labels, no grid lines, no watermark."
+    },
+    {
+      "source": "output/imagegen/iso-soldiers-v1.jpg",
+      "source_sha256": "ccec2da0099800d084b2f6aa2c8633ea5b1060457691af5e9fda0791e4676de9",
+      "cost_usd": 0.045774,
+      "bundled": "soldier-1, soldier-2, soldier-3",
+      "prompt": "Game sprite sheet, 2 by 2 grid of four separate isolated stocky knight soldiers with wide empty gaps, flat solid magenta #FF00FF background, no ground shadows. Three-quarter view from slightly above, all facing LEFT, sword raised in a fighting stance, full body. Style halfway between detailed pixel art and chunky cartoon fantasy: crisp square pixels, dark outlines, rich textured shading, light from upper left, leather and steel. Top left: recruit with simple steel cap, blue tunic, wooden round shield. Top right: trained knight with steel helmet, blue tunic, chainmail, blue gold-rimmed shield. Bottom left: elite champion with winged helmet, royal purple tunic, heavy steel plate, purple gold-rimmed shield. Bottom right: spare steel short sword standing upright. Child friendly, no blood. No text, no labels, no grid lines, no watermark."
+    }
+  ]
+}

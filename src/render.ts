@@ -1,6 +1,13 @@
 import { loadTerrainArt } from './terrain-art';
-import { pathForRegion, pathLengthForRegion } from './region-geometry';
-import { drawSoldier } from './soldier-art';
+import { drawFallen, drawOrc, drawSoldier, prepareCharacters, type CharacterArt } from './character-art';
+import { advanceMotion, createMotion } from './motion';
+import { drawSoldierHealth, soldierPosition } from './soldier-art';
+import { drawCastle, drawTower, drawTowerShadow, prepareStructures } from './tower-art';
+import { drawRoad } from './road-art';
+import { byDepth, sceneryForRegion } from './scenery';
+import { drawTowerShot } from './shot-art';
+import { loadSpriteArt, type SpriteArt } from './sprite-art';
+import { drawStanding, drawStandingShadow } from './sprite-draw';
 import { loadOrcArt, type OrcArt } from './orc-art';
 import { drawFrostBurst } from './frost-nova-art';
 import { drawCastleHealth, drawDamageEffects, drawHealthBar, drawThrownAxe } from './structure-art';
@@ -9,103 +16,34 @@ import { SLOTS, TOWER_TYPES, pointOnPath, type GameState, type TowerType } from 
 export const MAP_WIDTH = 1100;
 export const MAP_HEIGHT = 600;
 type Context = CanvasRenderingContext2D;
-const roadColors = [
-  ['#6e664b', '#a78d61', '#c0a575', '#ccb58a'],
-  ['#384b31', '#6d6546', '#8b7c55', '#9e8f66'],
-  ['#805737', '#aa7950', '#c29563', '#d3ab76'],
-  ['#687e89', '#91a8b5', '#b9cbd1', '#d4e1e3'],
-  ['#53594e', '#7b8071', '#a0a28c', '#b5b59e'],
-] as const;
+// Shallower than every road's last stretch, so arriving orcs always stay in front of the gate.
+const CASTLE = { x: 1036, baseY: 440, depth: 395 } as const;
 const random = (seed: number) => { const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return value - Math.floor(value); };
 function ellipse(ctx: Context, x: number, y: number, rx: number, ry: number, fill: string) {
   ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
 }
-function polygon(ctx: Context, points: number[][], fill: string, stroke?: string) {
-  ctx.beginPath(); points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
-  ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
-}
-function castle(ctx: Context) {
-  ctx.save(); ctx.translate(1045, 408);
-  ellipse(ctx, 2, 19, 62, 21, '#3c633d26');
-  ctx.fillStyle = '#c2c2a3'; ctx.fillRect(-43, -32, 86, 46);
-  ctx.fillStyle = '#e6e2be'; ctx.fillRect(-45, -37, 85, 45);
-  ctx.fillStyle = '#afa88a'; ctx.fillRect(30, -37, 13, 48);
-  for (const x of [-47, 28]) {
-    ctx.fillStyle = '#d6d6b2'; ctx.fillRect(x, -66, 25, 79);
-    ctx.fillStyle = '#ebe5c5'; ctx.fillRect(x, -66, 17, 73);
-    polygon(ctx, [[x - 5, -65], [x + 12, -99], [x + 30, -65]], '#416f63');
-    polygon(ctx, [[x - 5, -65], [x + 12, -99], [x + 12, -65]], '#5b8973');
-    ctx.fillStyle = '#727f69'; ctx.fillRect(x + 9, -49, 6, 12);
-  }
-  ctx.fillStyle = '#ebe5c5'; ctx.fillRect(-16, -88, 33, 85);
-  polygon(ctx, [[-22, -87], [0, -124], [23, -87]], '#426d5b');
-  polygon(ctx, [[-22, -87], [0, -124], [0, -87]], '#6d9272');
-  ctx.fillStyle = '#7b835e'; ctx.fillRect(-5, -69, 9, 15);
-  ctx.fillStyle = '#5d6751'; ctx.beginPath(); ctx.moveTo(-11, 13); ctx.lineTo(-11, -8); ctx.arc(1, -8, 12, Math.PI, 0); ctx.lineTo(13, 13); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#d9b763'; ctx.fillRect(-1, -147, 3, 27);
-  polygon(ctx, [[2, -147], [28, -139], [2, -131]], '#d4a847');
-  ctx.restore();
-}
-function drawRoad(ctx: Context, regionIndex: number) {
-  const colors = roadColors[regionIndex];
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const path = () => { ctx.beginPath(); pathForRegion(regionIndex).forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y)); };
-  path(); ctx.strokeStyle = colors[0] + 'a0'; ctx.lineWidth = 57; ctx.stroke();
-  path(); ctx.strokeStyle = colors[1]; ctx.lineWidth = 48; ctx.stroke();
-  path(); ctx.strokeStyle = colors[2]; ctx.lineWidth = 40; ctx.stroke();
-  path(); ctx.strokeStyle = colors[3]; ctx.lineWidth = 26; ctx.stroke();
-  for (let i = 0; i < pathLengthForRegion(regionIndex) / 19; i += 1) {
-    const point = pointOnPath(i * 19, regionIndex);
-    ctx.fillStyle = colors[0] + '60';
-    ctx.fillRect(Math.round(point.x + random(i + 3) * 24 - 12), Math.round(point.y + random(i + 12) * 24 - 12), 3, 2);
-  }
-}
-function background(ctx: Context, regionIndex: number, terrain: HTMLImageElement | undefined) {
+function background(ctx: Context, regionIndex: number, terrain: HTMLImageElement | undefined, sprites: SpriteArt | null) {
   ctx.fillStyle = '#a6b48b'; ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
   if (terrain) { ctx.imageSmoothingEnabled = false; ctx.drawImage(terrain, 0, 0, MAP_WIDTH, MAP_HEIGHT); }
-  drawRoad(ctx, regionIndex);
-  castle(ctx);
+  drawRoad(ctx, regionIndex, MAP_WIDTH, MAP_HEIGHT);
+  if (!sprites) return;
+  const props = sceneryForRegion(regionIndex);
+  for (const prop of props) drawStandingShadow(ctx, sprites[prop.sprite], prop.x, prop.y);
+  for (const prop of props) drawStanding(ctx, sprites[prop.sprite], prop.x, prop.y);
 }
-export function drawTower(ctx: Context, x: number, y: number, type: TowerType, level = 1, scale = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-  ellipse(ctx, 5, 12, 29, 10, '#31543835');
-  ellipse(ctx, 0, 8, 25, 11, '#8b9875'); ellipse(ctx, 0, 3, 25, 10, '#d0cc9e');
-  ctx.fillStyle = '#c1b78b'; ctx.fillRect(-17, -35, 34, 37);
-  ctx.fillStyle = '#e0d7ad'; ctx.fillRect(-17, -35, 23, 37);
-  ctx.fillStyle = '#978d68'; ctx.fillRect(-4, -12, 8, 14);
-  if (type === 'archer') {
-    ctx.fillStyle = '#a2ae7b'; ctx.fillRect(-23, -44, 46, 16);
-    for (const x1 of [-23, -5, 13]) { ctx.fillStyle = '#c5cf96'; ctx.fillRect(x1, -51, 10, 15); }
-    polygon(ctx, [[-25, -44], [0, -73], [25, -44]], '#3d7354');
-    polygon(ctx, [[-25, -44], [0, -73], [0, -44]], '#5b9064');
-    ctx.strokeStyle = '#d7b46c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(4, -51, 11, -.9, .9); ctx.stroke();
-    ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(11, -60); ctx.lineTo(11, -42); ctx.stroke();
-  } else if (type === 'cannon') {
-    ctx.fillStyle = '#a28860'; ctx.fillRect(-24, -39, 48, 13);
-    ellipse(ctx, 0, -40, 20, 9, '#c1a06c');
-    ctx.save(); ctx.translate(0, -43); ctx.rotate(-.48);
-    ctx.fillStyle = '#47514a'; ctx.fillRect(-9, -25, 18, 31); ellipse(ctx, 0, -25, 12, 6, '#657066'); ellipse(ctx, 0, -25, 7, 3, '#293c32'); ctx.restore();
-    ellipse(ctx, -15, -26, 4, 4, '#d6b578'); ellipse(ctx, 14, -26, 4, 4, '#d6b578');
-  } else {
-    ctx.fillStyle = '#6e9290'; ctx.fillRect(-23, -40, 46, 10);
-    polygon(ctx, [[0, -84], [17, -62], [0, -39], [-17, -62]], '#b7e7dd');
-    polygon(ctx, [[0, -84], [17, -62], [0, -39], [0, -62]], '#6cb6b1');
-    polygon(ctx, [[0, -84], [0, -62], [-17, -62]], '#defaf0');
-  }
-  for (let i = 0; i < level; i += 1) { ellipse(ctx, -((level - 1) * 5) + i * 10, 13, 2.5, 2.5, '#f5d77d'); }
-  ctx.restore();
+function drawPad(ctx: Context, x: number, y: number, sprites: SpriteArt) {
+  drawStanding(ctx, sprites.pad, x, y + 19);
+  ctx.fillStyle = '#2f3b26'; ctx.fillRect(x - 9, y - 3, 18, 7); ctx.fillRect(x - 3, y - 8, 7, 17);
+  ctx.fillStyle = '#f7e39a'; ctx.fillRect(x - 7, y - 1, 14, 3); ctx.fillRect(x - 1, y - 6, 3, 13);
 }
-function monster(ctx: Context, enemy: GameState['enemies'][number], art: OrcArt, regionIndex: number) {
-  const pos = pointOnPath(enemy.distance, regionIndex);
-  const height = enemy.kind === 'chieftain' ? 82 : enemy.kind === 'axeman' || enemy.kind === 'thrower' ? 66 : 60;
-  const image = art[enemy.kind];
-  const width = Math.round(height * image.naturalWidth / image.naturalHeight);
-  const bob = Math.sin(enemy.distance * .12 + enemy.id) * 1.2;
-  ctx.save(); ctx.translate(Math.round(pos.x), Math.round(pos.y));
-  ellipse(ctx, 0, 7, height * .2, 5, '#2a4b3044');
+/** Frost marks and health around an orc; the orc itself is drawn by character-art. */
+function drawOrcStatus(ctx: Context, enemy: GameState['enemies'][number], regionIndex: number) {
+  const position = pointOnPath(enemy.distance, regionIndex);
+  const height = enemy.kind === 'chieftain' ? 82 : enemy.kind === 'clubber' ? 60 : 66; const width = height * .72;
+  ctx.save(); ctx.translate(Math.round(position.x), Math.round(position.y));
   if (enemy.slow > 0) {
     ctx.strokeStyle = '#b7f6ee'; ctx.lineWidth = 2;
-    ctx.strokeRect(-width * .22, 3, width * .5, 6);
+    ctx.strokeRect(-width * .25, 3, width * .5, 6);
   }
   if ((enemy.frostNovaTime ?? 0) > 0) {
     ctx.fillStyle = '#d4f9ff';
@@ -114,12 +52,10 @@ function monster(ctx: Context, enemy: GameState['enemies'][number], art: OrcArt,
       ctx.fillRect(Math.round(x) - 2, -height / 2 - 4, 2, 13);
     }
   }
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(image, Math.round(-width * .63), Math.round(8 - height + bob), width, height);
   if (enemy.hp < enemy.maxHp) {
     const barWidth = enemy.kind === 'chieftain' ? 40 : 30;
-    ctx.fillStyle = '#23382de0'; ctx.fillRect(-barWidth / 2 - 1, -height - 1, barWidth + 2, 6);
-    ctx.fillStyle = '#dbe891'; ctx.fillRect(-barWidth / 2, -height, barWidth * Math.max(0, enemy.hp / enemy.maxHp), 4);
+    ctx.fillStyle = '#23382de0'; ctx.fillRect(-barWidth / 2 - 1, -height - 3, barWidth + 2, 6);
+    ctx.fillStyle = '#dbe891'; ctx.fillRect(-barWidth / 2, -height - 2, barWidth * Math.max(0, enemy.hp / enemy.maxHp), 4);
   }
   ctx.restore();
 }
@@ -129,14 +65,17 @@ export class GameRenderer {
   private lastRegion = -1;
   private width = 0;
   private orcArt: OrcArt | null = null;
+  private sprites: SpriteArt | null = null;
   private terrainArt: HTMLImageElement[] = [];
+  private motion = createMotion();
   artworkError = 'Battlefield artwork could not load. Reload to try again.';
   artworkStatus: 'loading' | 'ready' | 'error' = 'loading';
   readonly ready: Promise<void>;
   constructor(private canvas: HTMLCanvasElement) {
     this.canvas.dataset.artwork = 'loading';
-    this.ready = Promise.all([loadOrcArt(), loadTerrainArt()]).then(([orcs, terrain]) => {
-      this.orcArt = orcs; this.terrainArt = terrain; this.lastRegion = -1;
+    this.ready = Promise.all([loadOrcArt(), loadTerrainArt(), loadSpriteArt()]).then(([orcs, terrain, sprites]) => {
+      prepareCharacters({ orcs, sprites }); prepareStructures(sprites);
+      this.orcArt = orcs; this.sprites = sprites; this.terrainArt = terrain; this.lastRegion = -1;
       this.artworkStatus = 'ready'; this.canvas.dataset.artwork = 'ready';
     }).catch((error: unknown) => {
       this.artworkStatus = 'error'; this.canvas.dataset.artwork = 'error';
@@ -147,38 +86,24 @@ export class GameRenderer {
     this.backgroundCanvas = document.createElement('canvas');
     this.backgroundCanvas.width = MAP_WIDTH; this.backgroundCanvas.height = MAP_HEIGHT;
   }
+  /** `time` is the animation clock in seconds; it stands still while the game is paused. */
   draw(state: GameState, selectedSlot: number | null, selectedType: TowerType, time: number) {
+    this.motion = advanceMotion(this.motion, state, time);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const width = Math.round(this.canvas.clientWidth * dpr);
     if (this.width !== width) { this.width = width; this.canvas.width = width; this.canvas.height = Math.round(width * MAP_HEIGHT / MAP_WIDTH); }
     const ctx = this.ctx; ctx.setTransform(this.canvas.width / MAP_WIDTH, 0, 0, this.canvas.height / MAP_HEIGHT, 0, 0);
-    if (this.lastRegion !== state.regionIndex) { background(this.backgroundCanvas.getContext('2d')!, state.regionIndex, this.terrainArt[state.regionIndex]); this.lastRegion = state.regionIndex; }
+    if (this.lastRegion !== state.regionIndex) { background(this.backgroundCanvas.getContext('2d')!, state.regionIndex, this.terrainArt[state.regionIndex], this.sprites); this.lastRegion = state.regionIndex; }
     ctx.drawImage(this.backgroundCanvas, 0, 0);
-    for (const slot of SLOTS) {
-      const tower = state.towers.find(t => t.slotId === slot.id);
-      if (selectedSlot === slot.id) {
-        const range = TOWER_TYPES[tower?.type || selectedType].range + ((tower?.level || 1) - 1) * 15;
-        ellipse(ctx, slot.x, slot.y, range, range, '#f8f4ca20'); ctx.strokeStyle = '#fff8d177'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]); ctx.stroke(); ctx.setLineDash([]);
-      }
-      if (tower) {
-        drawTower(ctx, slot.x, slot.y, tower.type, tower.level);
-        drawHealthBar(ctx, slot.x - 23, slot.y - 92, 46, tower.hp, tower.maxHp);
-      }
-      else {
-        ellipse(ctx, slot.x, slot.y + 3, 25, 15, '#42614326'); ellipse(ctx, slot.x, slot.y, 24, 14, '#f1edce9c');
-        ctx.strokeStyle = '#fff9dcab'; ctx.lineWidth = 1.7; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.ellipse(slot.x, slot.y, 25, 15, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        ctx.strokeStyle = '#638358'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(slot.x - 6, slot.y); ctx.lineTo(slot.x + 6, slot.y); ctx.moveTo(slot.x, slot.y - 5); ctx.lineTo(slot.x, slot.y + 5); ctx.stroke();
-      }
+    if (selectedSlot !== null) this.drawRange(state, selectedSlot, selectedType);
+    if (this.orcArt && this.sprites) this.drawActors(state, { orcs: this.orcArt, sprites: this.sprites }, time);
+    for (const tower of state.towers) {
+      const slot = SLOTS.find(candidate => candidate.id === tower.slotId);
+      if (slot) drawHealthBar(ctx, slot.x - 23, slot.y - 98, 46, tower.hp, tower.maxHp);
     }
-    if (this.orcArt) {
-      const art = this.orcArt;
-      state.enemies.filter(enemy => enemy.distance >= 0).sort((a, b) => pointOnPath(a.distance, state.regionIndex).y - pointOnPath(b.distance, state.regionIndex).y).forEach(enemy => monster(ctx, enemy, art, state.regionIndex));
-    }
-    for (const soldier of state.soldiers) drawSoldier(ctx, soldier, state.regionIndex);
-    for (const shot of state.shots) {
-      if (shot.type === 'axe') { drawThrownAxe(ctx, shot); continue; }
-      ctx.globalAlpha = Math.max(0, shot.life / .2); ctx.strokeStyle = shot.type === 'frost' ? '#d4f9f4' : shot.type === 'cannon' ? '#ffe0a2' : '#faf0b9'; ctx.lineWidth = shot.type === 'cannon' ? 4 : 2;
-      ctx.beginPath(); ctx.moveTo(shot.from.x, shot.from.y); ctx.lineTo(shot.to.x, shot.to.y); ctx.stroke(); ellipse(ctx, shot.to.x, shot.to.y, 5, 5, ctx.strokeStyle); ctx.globalAlpha = 1;
+    // Shots stop ageing when a wave ends, so the last one would otherwise hang in the air.
+    for (const shot of state.phase === 'wave' ? state.shots : []) {
+      if (shot.type === 'axe') drawThrownAxe(ctx, shot); else drawTowerShot(ctx, shot, shot.to.x < shot.from.x ? -1 : 1);
     }
     for (const burst of state.frostBursts) drawFrostBurst(ctx, burst);
     drawCastleHealth(ctx, state);
@@ -186,6 +111,53 @@ export class GameRenderer {
     if (state.freezeTime > 0) { ctx.fillStyle = '#b8eff222'; ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT); }
     // Drifting flecks of light, subtle enough to leave the defenses in focus.
     for (let i = 0; i < 8; i += 1) { const x = (random(i + 600) * 1100 + time * 5) % 1100; const y = random(i + 700) * 600 + Math.sin(time * .4 + i) * 12; ellipse(ctx, x, y, 1.5, 1.5, '#fff7d77a'); }
+  }
+  private drawRange(state: GameState, slotId: number, selectedType: TowerType) {
+    const slot = SLOTS.find(candidate => candidate.id === slotId);
+    if (!slot) return;
+    const tower = state.towers.find(candidate => candidate.slotId === slotId); const ctx = this.ctx;
+    const range = TOWER_TYPES[tower?.type || selectedType].range + ((tower?.level || 1) - 1) * 15;
+    ellipse(ctx, slot.x, slot.y, range, range, '#f8f4ca20');
+    ctx.strokeStyle = '#fff8d1aa'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /** Everything upright shares one depth order, so nearer objects overlap farther ones. */
+  private drawActors(state: GameState, art: CharacterArt, time: number) {
+    const { ctx, motion } = this; const { sprites } = art; const region = state.regionIndex;
+    const pads = SLOTS.filter(slot => !state.towers.some(tower => tower.slotId === slot.id));
+    for (const slot of pads) drawPad(ctx, slot.x, slot.y, sprites);
+    const towers = state.towers.flatMap(tower => {
+      const slot = SLOTS.find(candidate => candidate.id === tower.slotId); const pose = motion.towers.get(tower.id);
+      return slot ? [{ y: slot.y,
+        shadow: () => drawTowerShadow(ctx, slot.x, slot.y, tower, sprites, pose, time),
+        draw: () => drawTower(ctx, slot.x, slot.y, tower, sprites, pose, time) }] : [];
+    });
+    const enemies = state.enemies.filter(enemy => enemy.distance >= 0).map(enemy => {
+      const { x, y } = pointOnPath(enemy.distance, region); const pose = motion.enemies.get(enemy.id);
+      return { y,
+        shadow: () => { drawOrc(ctx, enemy, region, pose, art, time, true); ellipse(ctx, x, y + 6, 13, 5, '#14251c66'); },
+        draw: () => { drawOrc(ctx, enemy, region, pose, art, time, false); drawOrcStatus(ctx, enemy, region); } };
+    });
+    const soldiers = state.soldiers.map(soldier => {
+      const pose = motion.soldiers.get(soldier.id);
+      return { y: soldierPosition(soldier, region).y,
+        shadow: () => drawSoldier(ctx, soldier, region, pose, art, time, true),
+        draw: () => { drawSoldier(ctx, soldier, region, pose, art, time, false); drawSoldierHealth(ctx, soldier, region); } };
+    });
+    // The fallen lie flat, so anyone still standing at the same spot is drawn over them.
+    const fallen = motion.fallen.map(body => ({ y: body.position.y - 1,
+      shadow: () => drawFallen(ctx, body, art, time, true), draw: () => drawFallen(ctx, body, art, time, false) }));
+    const castle = { y: CASTLE.depth, shadow: () => drawStandingShadow(ctx, sprites.castle, CASTLE.x, CASTLE.baseY),
+      draw: () => drawCastle(ctx, sprites.castle, CASTLE.x, CASTLE.baseY, time) };
+    const actors = byDepth([castle, ...towers, ...fallen, ...enemies, ...soldiers]);
+    // All shadows lie on the ground, so they go down before anything that stands on it.
+    for (const actor of actors) actor.shadow();
+    for (const actor of actors) actor.draw();
+  }
+  drawTowerPreview(canvas: HTMLCanvasElement, type: TowerType) {
+    if (!this.sprites) return;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawTower(ctx, 56, 88, { type, level: 1, cooldown: 0 }, this.sprites, undefined, 0, .95);
   }
   getSlot(clientX: number, clientY: number): number | null {
     const rect = this.canvas.getBoundingClientRect();

@@ -1,4 +1,5 @@
 import type { Enemy } from './game';
+import { loadImage } from './load-image';
 
 export const ORC_ART_URLS: Record<Enemy['kind'], string> = {
   clubber: new URL('./assets/orc-clubber.png', import.meta.url).href,
@@ -9,12 +10,7 @@ export const ORC_ART_URLS: Record<Enemy['kind'], string> = {
 export type OrcArt = Record<Enemy['kind'], HTMLImageElement>;
 
 export async function loadOrcArt(): Promise<OrcArt> {
-  const entries = await Promise.all(Object.entries(ORC_ART_URLS).map(([kind, url]) =>
-    new Promise<[string, HTMLImageElement]>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve([kind, image]);
-      image.onerror = () => reject(new Error('Orc artwork could not load. Reload to try again.'));
-      image.src = url;
-    })));
+  const entries = await Promise.all(Object.entries(ORC_ART_URLS).map(async ([kind, url]) =>
+    [kind, await loadImage(url, 'Orc artwork could not load. Reload to try again.')] as const));
   return Object.fromEntries(entries) as OrcArt;
 }

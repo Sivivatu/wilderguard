@@ -30,4 +30,14 @@ The 1536×864 originals were center-fitted with nearest-neighbor scaling to 1100
 
 The user approved `output/imagegen/orc-thrower-concept-v1.png` for the new ranged attacker. It was generated with `openai/gpt-image-2.5-sunburst` through OpenRouter using the existing OpenCode credential in memory. The exact prompt, parameters and sanitized result are recorded in `output/imagegen/orc-thrower-concept-v1.json`. The prompt requests a single child-friendly green orc in a throwing pose, small iron hatchets and a dark teal shoulder wrap, matching the approved pixelated photographic style.
 
-The 1024×1024 concept was cut out by removing border-connected neutral gray pixels, cropped and reduced with nearest-neighbor scaling. The bundled transparent `orc-thrower.png` is 169×176 pixels, SHA-256 `539f02229767126881e5f050dfd1e0f3b2023fc2f2e901da1dea548a318b3557`. Source SHA-256: `085d2a39601b122812365cb2dfc90f5f3e3303b2ff24dae3b378352a26319b4e`. Transformation details are in `output/imagegen/orc-thrower-bundle-v1.json`. Spinning thrown axes and damage effects are drawn in Canvas.
+The 1024×1024 concept was cut out by removing border-connected neutral gray pixels, cropped and reduced with nearest-neighbor scaling. The bundled transparent `orc-thrower.png` is 169×176 pixels, SHA-256 `539f02229767126881e5f050dfd1e0f3b2023fc2f2e901da1dea548a318b3557`. The sprite was re-cut on 26 December 2026 with `scripts/extract-orc-thrower.py`, because the first cutout had removed most of the dark shoulder wrap and chest; the hash above and the bundle file describe the first cutout. Source SHA-256: `085d2a39601b122812365cb2dfc90f5f3e3303b2ff24dae3b378352a26319b4e`. Transformation details are in `output/imagegen/orc-thrower-bundle-v1.json`. Spinning thrown axes and damage effects are drawn in Canvas.
+
+## Isometric battlefield and interface art
+
+The sprites in `iso/` replace the flat Canvas towers, castle, soldiers and build pads, add raised scenery, and supply the kingdom map and the diamond, spell and heart icons. They follow the approved orcs: chunky pixels, dark outlines, worn stone, leather and iron, lit from the upper left. They were generated on 26 December 2026 with the Gemini image tool through Composio. Exact prompts, costs and source hashes are in [`iso-bundle-v1.json`](../../output/imagegen/iso-bundle-v1.json).
+
+`scripts/extract-iso-sprites.py` rebuilds every sprite from the sheets in `output/imagegen/`; its header has the command. Bundled sprites hold 1.5 pixels per battlefield unit, which must match `SPRITE_DENSITY` in `src/sprite-art.ts`. The sunken road, cast shadows and projectiles are drawn in Canvas.
+
+## Animation
+
+No extra frames are bundled. `src/rigs.ts` marks the legs, weapon arm and body of each character in its sprite's own pixels, `src/puppet.ts` poses those parts, and `src/tower-art.ts` moves the cannon barrel, frost crystal, archer and flags. `src/motion.ts` works out steps, blows, shots and falls by comparing game states, so combat never depends on animation. If a character sprite is replaced, update its rig; `tests/rigs.test.ts` checks the size and joints.
